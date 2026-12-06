@@ -1,17 +1,15 @@
 """FastAPI server with Swiss address validation for user registration."""
 
 import os
-import sys
 import uuid
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, EmailStr
 
-# Add parent directory to path for local imports
-sys.path.insert(0, str(sys.path[0]) + "/../..")
+from postal_address import Flag, PostalAddressClient, PostalAddressError
 
-from postal_address import PostalAddressClient, PostalAddressError
+COUNTRY = os.getenv("POSTAL_COUNTRY", "ch")
 
 app = FastAPI(
     title="Swiss Address API",
@@ -92,7 +90,7 @@ def get_api_client() -> PostalAddressClient:
             detail="API key not configured",
         )
     try:
-        return PostalAddressClient(country="ch", api_key=api_key)
+        return PostalAddressClient(country=COUNTRY, api_key=api_key)
     except PostalAddressError as exc:
         raise HTTPException(
             status_code=500,
@@ -111,7 +109,7 @@ def validate_swiss_address(address: AddressData) -> AddressValidationResult:
             city=address.city,
         )
 
-        if result.Flag in [1, 2]:
+        if result.Flag in (Flag.IDENTICAL, Flag.CORRECTED):
             return AddressValidationResult(
                 status="valid",
                 normalized_street=result.Street or address.street,

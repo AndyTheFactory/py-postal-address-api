@@ -218,3 +218,8 @@ __marimo__/
 .streamlit/secrets.toml
 
 localdebug/
+
+# Docker quickstart: local env and generated batch output
+quickstart/.env
+quickstart/data/*
+!quickstart/data/.gitkeep

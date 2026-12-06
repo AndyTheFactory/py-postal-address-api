@@ -3,7 +3,7 @@ name: Release
 on:
   push:
     tags:
-      - "v\\d*"
+      - "v*"
 
 permissions:
   contents: read
@@ -46,8 +46,8 @@ jobs:
       - name: Ruff lint (includes docstring D-rules)
         run: uv run ruff check .
 
-      - name: Pylint (score ≥ 6.5)
-        run: uv run pylint postal_address --fail-under=6.5 --max-line-length=120
+      - name: Pylint (score ≥ 8.5, see pyproject.toml)
+        run: uv run pylint postal_address
 
   type-check:
     name: Type check
@@ -180,8 +180,18 @@ jobs:
         with:
           enable-cache: true
 
+      - name: Check tag matches pyproject version
+        run: |
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match pyproject version v${version}" >&2
+            exit 1
+          fi
+
       - name: Build distribution
         run: uv build
 
       - name: Publish to PyPI
-        run: uv publish --token ${{ secrets.PYPI_TOKEN }}
+        run: uv publish
+        env:
+          UV_PUBLISH_TOKEN: ${{ secrets.PYPI_TOKEN }}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 
+from django.conf import settings
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_http_methods
@@ -72,7 +73,7 @@ def autocomplete_swiss_address(request: HttpRequest) -> JsonResponse:
         if not api_key:
             return JsonResponse({"error": "API key not configured"}, status=500)
 
-        client = PostalAddressClient(country="ch", api_key=api_key)
+        client = PostalAddressClient(country=settings.POSTAL_COUNTRY, api_key=api_key)
         results = client.autocomplete(query)
 
         suggestions: list[dict[str, str]] = []
@@ -108,7 +109,7 @@ def autocomplete_swiss_zip(request: HttpRequest) -> JsonResponse:
         if not api_key:
             return JsonResponse({"error": "API key not configured"}, status=500)
 
-        client = PostalAddressClient(country="ch", api_key=api_key)
+        client = PostalAddressClient(country=settings.POSTAL_COUNTRY, api_key=api_key)
         zip_matches = client.get_zip_list(zip_prefix=query, city=city)
 
         contextual_zip_matches: list[str] = []
@@ -142,7 +143,7 @@ def autocomplete_swiss_city(request: HttpRequest) -> JsonResponse:
         if not api_key:
             return JsonResponse({"error": "API key not configured"}, status=500)
 
-        client = PostalAddressClient(country="ch", api_key=api_key)
+        client = PostalAddressClient(country=settings.POSTAL_COUNTRY, api_key=api_key)
         city_matches = client.get_city_list(city=query, zip_code=zip_code)
 
         contextual_city_matches: list[str] = []
@@ -185,7 +186,7 @@ def autocomplete_swiss_street(request: HttpRequest) -> JsonResponse:
         if not api_key:
             return JsonResponse({"error": "API key not configured"}, status=500)
 
-        client = PostalAddressClient(country="ch", api_key=api_key)
+        client = PostalAddressClient(country=settings.POSTAL_COUNTRY, api_key=api_key)
         results = client.get_street_list(street=query, zip_code=zip_code, city=city)
 
         if not results and (zip_code or city):

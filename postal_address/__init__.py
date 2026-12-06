@@ -1,6 +1,6 @@
 """Postal address search package."""
 
-from .client import PostalAddressClient
+from .client import AddressResponse, Flag, PostalAddressClient
 from .exceptions import PostalAddressError
 
-__all__ = ["PostalAddressClient", "PostalAddressError"]
+__all__ = ["AddressResponse", "Flag", "PostalAddressClient", "PostalAddressError"]

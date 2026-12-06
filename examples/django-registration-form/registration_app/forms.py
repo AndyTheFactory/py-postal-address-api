@@ -1,8 +1,9 @@
 """Django forms for user registration with Swiss address autocomplete."""
 
 from django import forms
+from django.conf import settings
 
-from postal_address import PostalAddressClient
+from postal_address import Flag, PostalAddressClient
 
 from .models import User
 
@@ -85,15 +86,15 @@ class UserRegistrationForm(forms.ModelForm):
         if not street or not postal_code or not city:
             return cleaned_data
 
-        client = PostalAddressClient(country="ch")
+        client = PostalAddressClient(country=settings.POSTAL_COUNTRY)
         result = client.validate_address(
             street=street,
             house_number=house_number,
             zip_code=postal_code,
             city=city,
         )
-        if result and result.Flag in (0, 3):
-            raise forms.ValidationError("Address is invalid,please check your input.")
+        if result.Flag not in (Flag.IDENTICAL, Flag.CORRECTED):
+            raise forms.ValidationError("Address is invalid, please check your input.")
         # Keep normalized values for persistence.
         cleaned_data["address"] = result.Street or street
         cleaned_data["postal_code"] = result.Zipcode or postal_code

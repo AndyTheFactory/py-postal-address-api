@@ -54,3 +54,10 @@ def test_country_code_is_normalized() -> None:
     """Country codes are lowercased and stripped before lookup."""
     client = PostalAddressClient(country=" DE ", api_key="smoke-test-key")
     assert client.country == "de"
+
+
+def test_flag_and_response_exported() -> None:
+    """Flag and AddressResponse are part of the public API."""
+    import postal_address
+
+    assert {"Flag", "AddressResponse"} <= set(postal_address.__all__)

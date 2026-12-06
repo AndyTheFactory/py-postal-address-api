@@ -10,6 +10,7 @@ First create a sample file:
 """
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -20,10 +21,7 @@ except ImportError:
     print("openpyxl not installed. Run: pip install openpyxl")
     sys.exit(1)
 
-# Add parent directory to path for local imports
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
-from postal_address import PostalAddressClient, PostalAddressError
+from postal_address import Flag, PostalAddressClient, PostalAddressError
 
 
 def parse_args() -> argparse.Namespace:
@@ -50,15 +48,13 @@ def parse_args() -> argparse.Namespace:
 
 def validate_batch(input_file: str, output_file: str, api_key: str | None = None) -> None:
     """Read addresses from Excel, validate with Swiss API, write results."""
-    import os
-
     api_key = api_key or os.getenv("RAPIDAPI_KEY")
     if not api_key:
         print("Error: RAPIDAPI_KEY environment variable not set.")
         sys.exit(1)
 
     try:
-        client = PostalAddressClient(country="ch", api_key=api_key)
+        client = PostalAddressClient(country=os.getenv("POSTAL_COUNTRY", "ch"), api_key=api_key)
     except PostalAddressError as exc:
         print(f"Error initializing client: {exc}")
         sys.exit(1)
@@ -136,7 +132,7 @@ def validate_batch(input_file: str, output_file: str, api_key: str | None = None
                     zip_code=postal_code,
                     city=city,
                 )
-                if result and result.Flag in (1, 2):
+                if result and result.Flag in (Flag.IDENTICAL, Flag.CORRECTED):
                     out_row.extend(
                         [
                             "valid",

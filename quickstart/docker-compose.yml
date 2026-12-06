@@ -1,0 +1,34 @@
+name: addressperfect-python
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: quickstart/Dockerfile
+  image: postal-address-quickstart
+  env_file: .env
+
+services:
+  django:
+    <<: *app
+    working_dir: /app/examples/django-registration-form
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+
+  fastapi:
+    <<: *app
+    working_dir: /app/examples/fastapi-validation
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8001:8000"
+
+  batch:
+    <<: *app
+    profiles: ["batch"]
+    working_dir: /data
+    volumes:
+      - ./data:/data
+    command: >
+      sh -c "python /app/examples/batch-excel-processing/create_sample_data.py &&
+      python /app/examples/batch-excel-processing/batch_address_validator.py
+      sample_customers.xlsx validated_customers.xlsx"

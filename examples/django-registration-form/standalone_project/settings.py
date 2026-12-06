@@ -3,15 +3,9 @@
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = BASE_DIR.parent.parent
-
-# Make `postal_address` importable from the repository root.
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
 
 SECRET_KEY = "django-insecure-standalone-example-key"
 DEBUG = True
@@ -78,3 +72,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Optional convenience for local development when RAPIDAPI_KEY is exported.
 RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
+
+# Country code for the AddressPerfect API (de, sk, nl, fr, cz, ch, be, at).
+POSTAL_COUNTRY = os.getenv("POSTAL_COUNTRY", "ch")

@@ -1,6 +1,6 @@
 import pytest
 
-from postal_address import PostalAddressClient, PostalAddressError
+from postal_address import Flag, PostalAddressClient, PostalAddressError
 from postal_address.client import AddressResponse
 
 # ---------------------------------------------------------------------------
@@ -279,3 +279,108 @@ def test_invalid_json_raises_postal_address_error():
 
     with pytest.raises(PostalAddressError, match="valid JSON"):
         client.autocomplete("test")
+
+
+# ---------------------------------------------------------------------------
+# Error bodies, gateway failures, tolerant parsing, Flag
+# ---------------------------------------------------------------------------
+
+
+def _client(response):
+    return PostalAddressClient(country="ch", api_key="k", session=DummySession(response))
+
+
+def test_error_message_is_a_plain_string():
+    with pytest.raises(PostalAddressError) as exc_info:
+        PostalAddressClient(country="de", api_key=None)
+    assert isinstance(exc_info.value.args[0], str)
+    assert len(exc_info.value.args) == 1
+    assert str(exc_info.value).startswith("Missing API key")
+    assert "rapidapi.com" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (422, {"detail": "Country xx not supported"}, "Country xx not supported"),
+        (422, {"detail": [{"msg": "String should have at least 2 characters"}]}, "at least 2 characters"),
+        (503, {"code": "search_unavailable", "message": "Search down", "description": "later"}, "search_unavailable"),
+        (403, {"message": "You are not subscribed to this API."}, "not subscribed"),
+    ],
+)
+def test_error_bodies_raise_with_server_message(status, body, expected):
+    with pytest.raises(PostalAddressError, match=expected) as exc_info:
+        _client(DummyResponse(status, body)).validate_address(street="x")
+    assert exc_info.value.status_code == status
+
+
+def test_error_shaped_body_with_200_status_raises():
+    with pytest.raises(PostalAddressError, match="boom"):
+        _client(DummyResponse(200, {"detail": "boom"})).validate_address(street="x")
+
+
+def test_error_shaped_body_never_reaches_dataclass_for_autocomplete():
+    with pytest.raises(PostalAddressError, match="expected a JSON list"):
+        _client(DummyResponse(200, {"unexpected": 1})).autocomplete("abc")
+
+
+@pytest.mark.parametrize("method", ["get_street_list", "get_city_list", "get_zip_list"])
+def test_list_endpoints_require_a_list(method):
+    client = _client(DummyResponse(200, {"foo": "bar"}))
+    with pytest.raises(PostalAddressError, match="expected a JSON list"):
+        getattr(client, method)("ab")
+
+
+def test_validate_address_requires_an_object():
+    with pytest.raises(PostalAddressError, match="expected a JSON object"):
+        _client(DummyResponse(200, ["x"])).validate_address(street="x")
+
+
+class _NonJsonResponse:
+    def __init__(self, status_code):
+        self.status_code = status_code
+
+    def json(self):
+        raise ValueError("not json")
+
+
+def test_non_json_error_response_keeps_status():
+    with pytest.raises(PostalAddressError, match="502") as exc_info:
+        _client(_NonJsonResponse(502)).autocomplete("abc")
+    assert exc_info.value.status_code == 502
+
+
+def test_rate_limit_429():
+    with pytest.raises(PostalAddressError, match="rate limit") as exc_info:
+        _client(DummyResponse(429, {"message": "Too many requests"})).autocomplete("abc")
+    assert exc_info.value.status_code == 429
+
+
+def test_rate_limit_429_non_json():
+    with pytest.raises(PostalAddressError, match="429.*rate limit"):
+        _client(_NonJsonResponse(429)).autocomplete("abc")
+
+
+def test_unknown_and_missing_fields_are_tolerated():
+    raw = {"Street": "Bahnhofstrasse", "Zipcode": "8001", "Lat": 47.37, "BrandNewField": {"a": 1}}
+    result = _client(DummyResponse(200, raw)).validate_address(street="Bahnhofstrasse")
+    assert result.Street == "Bahnhofstrasse"
+    assert result.City is None
+    assert result.Flag is None
+    assert not hasattr(result, "BrandNewField")
+
+    results = _client(DummyResponse(200, [raw])).autocomplete("Bahnhof")
+    assert results[0].Zipcode == "8001"
+
+
+def test_flag_enum_values_and_int_comparison():
+    assert [f.value for f in Flag] == [0, 1, 2, 3]
+    assert Flag.NOT_FOUND == 0
+    assert Flag.IDENTICAL == 1
+    assert Flag.CORRECTED == 2
+    assert Flag.STREET_NOT_FOUND == 3
+
+    result = _client(DummyResponse(200, _make_address(flag=2))).validate_address(street="x")
+    assert result.Flag == Flag.CORRECTED
+    assert result.Flag in (Flag.IDENTICAL, Flag.CORRECTED)
+    assert Flag(result.Flag) is Flag.CORRECTED

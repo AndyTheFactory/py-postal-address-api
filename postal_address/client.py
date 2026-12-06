@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+from enum import IntEnum
 from typing import Any
 
 import requests
@@ -20,6 +21,7 @@ _COUNTRY_HOSTS: dict[str, str] = {
     "be": "addressperfect-belgium-streets.p.rapidapi.com",
     "at": "addressperfect-austrian-streets.p.rapidapi.com",
 }
+_HTTP_TOO_MANY_REQUESTS = 429
 _REGISTER_URLS: dict[str, str] = {
     "de": "https://rapidapi.com/AndyTheFactory/api/addressperfect-german-streets",
     "sk": "https://rapidapi.com/AndyTheFactory/api/addressperfect-slovak-streets",
@@ -32,23 +34,43 @@ _REGISTER_URLS: dict[str, str] = {
 }
 
 
+class Flag(IntEnum):
+    """Validation outcome reported in ``AddressResponse.Flag``."""
+
+    NOT_FOUND = 0
+    IDENTICAL = 1
+    CORRECTED = 2
+    STREET_NOT_FOUND = 3  # only zip code and city were validated
+
+
 @dataclass
 class AddressResponse:
-    """Response class for Address Validation and Autocomplete results."""
+    """Response class for Address Validation and Autocomplete results.
 
-    Street: str
-    Street_Long: str
-    Hnr: str | None
-    Zipcode: str
-    City: str
-    Country: str
-    HnrValid: int
-    Flag: int
-    FlagText: str | None
-    RatingOverall: int
-    RatingStr: int
-    RatingZIP: int
-    RatingCity: int
+    Every field may be missing or null in API responses. Use ``from_dict`` to build
+    an instance: it ignores fields this version of the package does not know about.
+    ``Flag`` holds a plain int that compares equal to the ``Flag`` enum members.
+    """
+
+    Street: str | None = None
+    Street_Long: str | None = None
+    Hnr: str | None = None
+    Zipcode: str | None = None
+    City: str | None = None
+    Country: str | None = None
+    HnrValid: int | None = None
+    Flag: int | None = None
+    FlagText: str | None = None
+    RatingOverall: int | None = None
+    RatingStr: int | None = None
+    RatingZIP: int | None = None
+    RatingCity: int | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> AddressResponse:
+        """Build an instance from an API payload, ignoring unknown keys."""
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 class PostalAddressClient:
@@ -76,8 +98,8 @@ class PostalAddressClient:
         key = api_key or os.getenv("RAPIDAPI_KEY")
         if not key:
             raise PostalAddressError(
-                "Missing API key. Provide api_key or set RAPIDAPI_KEY environment variable.",
-                f"Get a free API key from RapidAPI: {_REGISTER_URLS[code]}",
+                "Missing API key. Provide api_key or set RAPIDAPI_KEY environment variable. "
+                f"Get a free API key from RapidAPI: {_REGISTER_URLS[code]}"
             )
 
         self.country = code
@@ -100,8 +122,8 @@ class PostalAddressClient:
         Returns:
             List of matching address objects with details.
         """
-        results = self._get("/autocomplete", {"query": query})
-        return [AddressResponse(**item) for item in results]
+        results = self._get_list("/autocomplete", {"query": query})
+        return [AddressResponse.from_dict(self._expect_dict(item, "/autocomplete")) for item in results]
 
     def get_street_list(self, street: str, zip_code: str | None = None, city: str | None = None) -> list[str]:
         """Get a list of matching streets.
@@ -115,8 +137,7 @@ class PostalAddressClient:
             List of matching street names.
         """
         params = {"street": street, "zip": zip_code, "city": city}
-        res: list[str] = self._get("/getstreetlist", params)
-        return res
+        return self._get_list("/getstreetlist", params)
 
     def get_city_list(self, city: str, zip_code: str | None = None) -> list[str]:
         """Get a list of matching cities.
@@ -128,8 +149,7 @@ class PostalAddressClient:
         Returns:
             List of matching city names.
         """
-        res: list[str] = self._get("/getcitylist", {"city": city, "zip": zip_code})
-        return res
+        return self._get_list("/getcitylist", {"city": city, "zip": zip_code})
 
     def get_zip_list(self, zip_prefix: str, city: str | None = None) -> list[str]:
         """Get a list of matching zip codes.
@@ -141,8 +161,7 @@ class PostalAddressClient:
         Returns:
             List of matching zip codes.
         """
-        res: list[str] = self._get("/getziplist", {"zip": zip_prefix, "city": city})
-        return res
+        return self._get_list("/getziplist", {"zip": zip_prefix, "city": city})
 
     def validate_address(
         self,
@@ -168,8 +187,8 @@ class PostalAddressClient:
             "zip": zip_code,
             "city": city,
         }
-        result = self._get("/validateaddress", params)
-        return AddressResponse(**result)
+        result = self._expect_dict(self._get("/validateaddress", params), "/validateaddress")
+        return AddressResponse.from_dict(result)
 
     def _get(self, path: str, params: dict[str, Any]) -> Any:
         clean_params = {k: v for k, v in params.items() if v is not None}
@@ -183,12 +202,54 @@ class PostalAddressClient:
         except requests.RequestException as exc:
             raise PostalAddressError(f"Request failed: {exc}") from exc
 
+        status = response.status_code
         try:
             payload = response.json()
         except ValueError as exc:
-            raise PostalAddressError("API did not return valid JSON.") from exc
+            if status >= 400:
+                raise PostalAddressError(_http_error_message(status, None), status) from exc
+            raise PostalAddressError("API did not return valid JSON.", status) from exc
 
-        if response.status_code >= 400:
-            raise PostalAddressError(f"API error {response.status_code}: {payload}")
-
+        if status >= 400:
+            raise PostalAddressError(_http_error_message(status, payload), status)
+        message = _error_body_message(payload)
+        if message:
+            raise PostalAddressError(f"API error: {message}", status)
         return payload
+
+    def _get_list(self, path: str, params: dict[str, Any]) -> list[Any]:
+        payload = self._get(path, params)
+        if not isinstance(payload, list):
+            raise PostalAddressError(f"Unexpected response from {path}: expected a JSON list.")
+        return payload
+
+    @staticmethod
+    def _expect_dict(payload: Any, path: str) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise PostalAddressError(f"Unexpected response from {path}: expected a JSON object.")
+        return payload
+
+
+def _error_body_message(payload: Any) -> str | None:
+    """Return the server message if ``payload`` has one of the known error shapes."""
+    if not isinstance(payload, dict):
+        return None
+    detail = payload.get("detail")
+    if isinstance(detail, str):
+        return detail
+    if isinstance(detail, list):
+        msgs = [str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail]
+        return "; ".join(msgs) or "validation error"
+    if "code" in payload and "message" in payload:  # 503 ErrorResponse
+        text = f"{payload['code']}: {payload['message']}"
+        return f"{text} ({payload['description']})" if payload.get("description") else text
+    return None
+
+
+def _http_error_message(status: int, payload: Any) -> str:
+    message = _error_body_message(payload)
+    if message is None and isinstance(payload, dict) and isinstance(payload.get("message"), str):
+        message = payload["message"]  # RapidAPI gateway error, e.g. 403 / 429
+    if status == _HTTP_TOO_MANY_REQUESTS:
+        return f"API error {status}: rate limit exceeded" + (f" ({message})" if message else "")
+    return f"API error {status}: {message or 'no error details in response'}"

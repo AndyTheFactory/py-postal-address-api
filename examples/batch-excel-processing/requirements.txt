@@ -1,2 +1,2 @@
-requests>=2.32.0
-openpyxl>=3.9.0
+-e ../..
+openpyxl>=3.1.0
