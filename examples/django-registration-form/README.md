@@ -45,4 +45,13 @@ python manage.py runserver
 2. Frontend calls `GET /api/ch-address/autocomplete/?q=...`.
 3. Suggestions populate a dropdown.
 4. Selecting a suggestion fills postal code and city.
-5. On submit, the backend validates and stores the registration.
+5. On submit, the backend validates the address with `/validateaddress`:
+   - **Found as entered** (Flag 1): stored in the API's spelling.
+   - **Corrected** (Flag 2) with `RatingOverall` >= `ADDRESS_MIN_RATING` (env, default 80): the corrected
+     address is stored, e.g. `Bahnhofsrasse 21, 8001 Zurich` is saved as `Bahnhofstrasse 21, 8001 Zürich`.
+     The success page shows what was saved.
+   - **Corrected with a lower score**: rejected with "Did you mean ...?" so the user can confirm.
+   - **Not found** (Flag 0) or **street not found** (Flag 3): rejected.
+   - **API unreachable**: stored as entered (fail open), with a warning in the log.
+
+Run the form tests (API mocked): `python manage.py test registration_app`.

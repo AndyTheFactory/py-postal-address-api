@@ -75,3 +75,5 @@ RAPIDAPI_KEY = os.getenv("RAPIDAPI_KEY", "")
 
 # Country code for the AddressPerfect API (de, sk, nl, fr, cz, ch, be, at).
 POSTAL_COUNTRY = os.getenv("POSTAL_COUNTRY", "ch")
+# Minimum RatingOverall (0-100) for a corrected address to be stored automatically.
+ADDRESS_MIN_RATING = int(os.getenv("ADDRESS_MIN_RATING", "80"))

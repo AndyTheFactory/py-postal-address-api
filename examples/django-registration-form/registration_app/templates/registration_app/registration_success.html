@@ -13,6 +13,9 @@
                 <div class="alert alert-success">
                     Registration successful.
                 </div>
+                {% for message in messages %}
+                <div class="alert {% if message.level_tag == 'info' %}alert-info{% else %}alert-secondary{% endif %}">{{ message }}</div>
+                {% endfor %}
                 <a href="/register/" class="btn btn-outline-primary">Register another user</a>
             </div>
         </div>

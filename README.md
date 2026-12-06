@@ -1,6 +1,6 @@
 # postal-address-api
 
-Python client for the [AddressPerfect APIs on RapidAPI](https://rapidapi.com/search?term=AddressPerfect%20APIs&sortBy=ByAlphabetical):
+Python client for the [AddressPerfect APIs on RapidAPI](https://rapidapi.com/search/Commerce?term=addressperfect&sortBy=ByRelevance):
 address autocomplete, validation and normalization, and zip/city/street lookups for eight European countries.
 
 ## Features
@@ -15,20 +15,46 @@ address autocomplete, validation and normalization, and zip/city/street lookups 
 
 Not available through RapidAPI: country selection per request, geocoding.
 
-## Supported countries
+## Before you start: subscribe for free to an AddressPerfect API
 
-| Code | API |
-|---|---|
-| `de` | German Streets |
-| `sk` | Slovak Streets |
-| `nl` | Dutch Streets |
-| `fr` | France Streets |
-| `cz` | Czech Streets |
-| `ch` | Swiss Streets |
-| `be` | Belgium Streets |
-| `at` | Austrian Streets |
+To use this package you need a subscription to at least one of the
+[AddressPerfect APIs on RapidAPI](https://rapidapi.com/search/Commerce?term=addressperfect&sortBy=ByRelevance).
+Each country is a separate API with its own host; subscribe to every country you want to support. One RapidAPI key
+works for all of your subscriptions.
 
-Subscribe to the API of your country on RapidAPI (a free plan is available) to get a key.
+| Country | `country=` | RapidAPI API | Host |
+|---|---|---|---|
+| Austria | `at` | [AddressPerfect Austrian Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-austrian-streets) | `addressperfect-austrian-streets.p.rapidapi.com` |
+| Belgium | `be` | [AddressPerfect Belgium Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-belgium-streets) | `addressperfect-belgium-streets.p.rapidapi.com` |
+| Switzerland | `ch` | [AddressPerfect Swiss Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-swiss-streets) | `addressperfect-swiss-streets.p.rapidapi.com` |
+| Czech Republic | `cz` | [AddressPerfect Czech Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-czech-streets) | `addressperfect-czech-streets.p.rapidapi.com` |
+| Germany | `de` | [AddressPerfect German Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-german-streets) | `addressperfect-german-streets.p.rapidapi.com` |
+| France | `fr` | [AddressPerfect France Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-france-streets) | `addressperfect-france-streets.p.rapidapi.com` |
+| Netherlands | `nl` | [AddressPerfect Dutch Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-dutch-streets) | `addressperfect-dutch-streets.p.rapidapi.com` |
+| Slovakia | `sk` | [AddressPerfect Slovak Streets](https://rapidapi.com/AndyTheFactory/api/addressperfect-slovak-streets) | `addressperfect-slovak-streets.p.rapidapi.com` |
+
+Each of them offers city, zip code and street autocomplete and the validation and correction of existing addresses.
+A ninth listing, [AddressPerfect International Zipcodes](https://rapidapi.com/AndyTheFactory/api/addressperfect-international-zipcodes),
+covers postal codes and cities (no streets) for all countries; it has different endpoints and is not used by this
+package.
+
+### How to subscribe
+
+1. Create a free account, or log in, at [rapidapi.com](https://rapidapi.com).
+2. Open the API of your country (links above) and go to its **Pricing** tab.
+3. Pick a plan (there is a free one) and click **Subscribe**. Every AddressPerfect API has a free plan, enough for testing and development;
+   you can upgrade later.
+4. Copy your key: it is the `X-RapidAPI-Key` value in the code snippets on the API's **Playground** page (also under
+   **Apps → your app → Authorization** in the RapidAPI dashboard).
+5. Repeat steps 2–3 for any other country you need; the key stays the same.
+
+## Try it
+
+The fastest way to see the package working is the [Docker quickstart](quickstart/README.md): copy
+`quickstart/.env.example` to `quickstart/.env`, put your key in it and start the Django and FastAPI examples (and the batch Excel job) with one command.
+
+The code in `examples/` is meant as a starting point: you can use it directly as it is, or copy it into your
+project and change it as needed.
 
 ## Installation
 
@@ -165,4 +191,3 @@ Run the Django and FastAPI examples (and the batch job) with Docker: see [quicks
 - `examples/` Django, batch Excel and FastAPI examples
 - `localdebug/` functional API tests against the real API (needs a key)
 - `pyproject.toml` build and dependency config
-

@@ -1,11 +1,15 @@
 """Django forms for user registration with Swiss address autocomplete."""
 
+import logging
+
 from django import forms
 from django.conf import settings
 
-from postal_address import Flag, PostalAddressClient
+from postal_address import Flag, PostalAddressClient, PostalAddressError
 
 from .models import User
+
+logger = logging.getLogger(__name__)
 
 
 class UserRegistrationForm(forms.ModelForm):
@@ -75,29 +79,65 @@ class UserRegistrationForm(forms.ModelForm):
         }
 
     def clean(self) -> dict[str, object]:
-        """Validate full Swiss address on register submit."""
+        """Validate the address on submit and store the API's corrected version.
+
+        - Flag IDENTICAL: accepted, stored in the API's spelling.
+        - Flag CORRECTED with RatingOverall >= ADDRESS_MIN_RATING: the corrected
+          address is stored (e.g. "Bahnhofsrasse 21" -> "Bahnhofstrasse 21").
+        - Flag CORRECTED below the threshold: rejected with the proposal shown.
+        - Anything else: rejected.
+        If the API is unreachable the address is stored as entered (fail open).
+        """
         cleaned_data = super().clean()
+        self.address_corrected = False
 
         street = str(cleaned_data.get("address", "")).strip()
-        house_number = str(cleaned_data.get("house_number", "")).strip() or None
+        house_number = str(cleaned_data.get("house_number", "")).strip()
         postal_code = str(cleaned_data.get("postal_code", "")).strip()
         city = str(cleaned_data.get("city", "")).strip()
 
         if not street or not postal_code or not city:
             return cleaned_data
 
-        client = PostalAddressClient(country=settings.POSTAL_COUNTRY)
-        result = client.validate_address(
-            street=street,
-            house_number=house_number,
-            zip_code=postal_code,
-            city=city,
-        )
-        if result.Flag not in (Flag.IDENTICAL, Flag.CORRECTED):
-            raise forms.ValidationError("Address is invalid, please check your input.")
-        # Keep normalized values for persistence.
-        cleaned_data["address"] = result.Street or street
-        cleaned_data["postal_code"] = result.Zipcode or postal_code
-        cleaned_data["city"] = result.City or city
+        try:
+            result = PostalAddressClient(country=settings.POSTAL_COUNTRY).validate_address(
+                street=street,
+                house_number=house_number or None,
+                zip_code=postal_code,
+                city=city,
+            )
+        except PostalAddressError as exc:
+            logger.warning("Address validation unavailable, storing input as entered: %s", exc)
+            return cleaned_data
 
+        proposal = {
+            "address": result.Street_Long or result.Street or street,
+            "house_number": result.Hnr or house_number,
+            "postal_code": result.Zipcode or postal_code,
+            "city": result.City or city,
+        }
+        rating = result.RatingOverall or 0
+
+        if result.Flag == Flag.CORRECTED and rating < settings.ADDRESS_MIN_RATING:
+            raise forms.ValidationError(
+                "Address not found as entered. Did you mean %(proposal)s?",
+                params={"proposal": format_address(proposal)},
+                code="address_low_confidence",
+            )
+        if result.Flag not in (Flag.IDENTICAL, Flag.CORRECTED):
+            raise forms.ValidationError(
+                "Address not found, please check street, postal code and city.",
+                code="address_not_found",
+            )
+
+        self.address_corrected = format_address(proposal) != format_address(
+            {"address": street, "house_number": house_number, "postal_code": postal_code, "city": city}
+        )
+        cleaned_data.update(proposal)
         return cleaned_data
+
+
+def format_address(parts: dict[str, str]) -> str:
+    """One-line address, e.g. 'Bahnhofstrasse 21, 8001 Zürich'."""
+    street = f"{parts['address']} {parts['house_number']}".strip()
+    return f"{street}, {parts['postal_code']} {parts['city']}"

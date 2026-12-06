@@ -5,14 +5,15 @@ from __future__ import annotations
 import os
 
 from django.conf import settings
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.contrib import messages
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, TemplateView
 
 from postal_address import PostalAddressClient, PostalAddressError
 
-from .forms import UserRegistrationForm
+from .forms import UserRegistrationForm, format_address
 from .models import User
 
 
@@ -33,7 +34,19 @@ class UserRegistrationView(CreateView):
 
         user.save()
         self.object = user
-        return super().form_valid(form)
+        stored = format_address(
+            {
+                "address": user.street,
+                "house_number": user.house_number,
+                "postal_code": user.postal_code,
+                "city": user.city,
+            }
+        )
+        if form.address_corrected:
+            messages.info(self.request, f"Address corrected and saved as: {stored}")
+        else:
+            messages.success(self.request, f"Address saved as: {stored}")
+        return HttpResponseRedirect(self.get_success_url())
 
 
 class RegistrationSuccessView(TemplateView):
