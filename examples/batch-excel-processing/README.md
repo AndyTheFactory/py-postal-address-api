@@ -19,7 +19,7 @@ export RAPIDAPI_KEY="your_rapidapi_key"
 ## Usage
 
 ```bash
-python batch_address_validator.py input.xlsx output.xlsx
+python batch_address_validator.py input.xlsx output.xlsx [--lang de]
 ```
 
 ## Features
@@ -48,3 +48,20 @@ Original columns plus:
 - NormalizedPostalCode: Corrected postal code
 - NormalizedCity: Corrected city name
 - ErrorMessage: Details if validation failed
+
+## Languages
+
+`--lang` sets the language of the output workbook (column headers, status texts, error messages, the **Legend** sheet
+with the colour meanings, and the console summary): `en` (default and fallback), `de`, `fr`, `it`, `nl`, `cs`, `sk`.
+
+```bash
+python batch_address_validator.py sample_customers.xlsx validated_customers.xlsx --lang de
+```
+
+The language is whatever you pass; it is not derived from the address country or the input file. The default
+(`en`) output is unchanged, with the headers listed above. Input headers are also recognised in the supported
+languages (for example `Straße`, `PLZ`, `Ort`, `Hausnummer`). Error texts coming from the address API are written as
+received.
+
+To add a language, add an entry with the same keys as `EN` to `TEXTS` in `i18n.py`, and its code is accepted by
+`--lang` automatically. Test: `pip install pytest && pytest` in this folder.

@@ -70,3 +70,50 @@ class RegistrationAddressTests(TestCase):
     def test_api_down_stores_input_as_entered(self, _):
         self.post()
         self.assertEqual(User.objects.get().street, "Bahnhofsrasse")
+
+
+@override_settings(ADDRESS_MIN_RATING=80)
+class RegistrationLocalizationTests(TestCase):
+    def test_default_language_is_english(self):
+        response = self.client.get(reverse("register"))
+        self.assertContains(response, "Postal code")
+        self.assertContains(response, '<html lang="en">')
+
+    def test_accept_language_german_translates_form(self):
+        response = self.client.get(reverse("register"), headers={"accept-language": "de-CH,de;q=0.9,en;q=0.5"})
+        self.assertContains(response, '<html lang="de">')
+        for text in ("PLZ", "Ort", "Straße", "Hausnummer", "Vorname", "Registrieren", "Keine Vorschläge gefunden."):
+            self.assertContains(response, text)
+
+    def test_unsupported_language_falls_back_to_english(self):
+        response = self.client.get(reverse("register"), headers={"accept-language": "ja"})
+        self.assertContains(response, "House number")
+
+    def test_every_language_has_translated_labels(self):
+        for lang, city, street in [
+            ("de", "Ort", "Straße"),
+            ("fr", "Ville", "Rue"),
+            ("it", "Località", "Via"),
+            ("nl", "Plaats", "Straat"),
+            ("cs", "Obec", "Ulice"),
+            ("sk", "Obec", "Ulica"),
+        ]:
+            with self.subTest(lang=lang):
+                response = self.client.get(reverse("register"), headers={"accept-language": lang})
+                self.assertContains(response, f'<label for="id_city">{city}</label>', html=True)
+                self.assertContains(response, f'<label for="id_address">{street}</label>', html=True)
+
+    def test_set_language_switches_and_persists(self):
+        response = self.client.post(reverse("set_language"), {"language": "fr", "next": "/"}, follow=True)
+        self.assertContains(response, "Code postal")
+
+    @patch(VALIDATE, return_value=api_result(Flag.CORRECTED, 60))
+    def test_validation_error_is_translated(self, _):
+        response = self.client.post(reverse("register"), FORM, headers={"accept-language": "de"})
+        self.assertFalse(User.objects.exists())
+        self.assertContains(response, "Meinten Sie Bahnhofstrasse 21, 8001 Zürich?")
+
+    @patch(VALIDATE, return_value=api_result(Flag.CORRECTED, 96))
+    def test_success_message_is_translated(self, _):
+        response = self.client.post(reverse("register"), FORM, headers={"accept-language": "de"}, follow=True)
+        self.assertContains(response, "Adresse korrigiert und gespeichert als: Bahnhofstrasse 21, 8001 Zürich")

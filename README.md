@@ -180,6 +180,15 @@ pip install -r requirements.txt
 python main.py     # serves on http://localhost:8200/docs
 ```
 
+### Languages
+
+The example UIs and messages are localized in English (default and fallback), German, French, Italian, Dutch, Czech
+and Slovak, the official languages of the supported countries. The language follows the user's locale, not the
+address country: the Django example uses `LocaleMiddleware` (`Accept-Language`, plus a language switcher), the FastAPI
+example uses `Accept-Language` or `?lang=`, and the batch job uses `--lang`. Each example README explains how to add a
+language. The `postal_address` library itself is not localized: its error messages are developer-facing and API data
+is returned as the server sends it.
+
 ### Docker quickstart
 
 Run the Django and FastAPI examples (and the batch job) with Docker: see [quickstart/](quickstart/README.md).

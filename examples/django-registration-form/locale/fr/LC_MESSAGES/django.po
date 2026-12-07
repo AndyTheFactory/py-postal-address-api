@@ -1,0 +1,87 @@
+# Django registration example: fr translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: django-registration-form\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Email address"
+msgstr "Adresse e-mail"
+
+msgid "First name"
+msgstr "Prénom"
+
+msgid "Last name"
+msgstr "Nom"
+
+msgid "Street"
+msgstr "Rue"
+
+msgid "House number"
+msgstr "Numéro"
+
+msgid "Postal code"
+msgstr "Code postal"
+
+msgid "City"
+msgstr "Ville"
+
+msgid "Start typing street (e.g. Bahnhofstrasse)"
+msgstr "Saisissez la rue (p. ex. Bahnhofstrasse)"
+
+msgid "Start typing the postal code to see suggestions."
+msgstr "Saisissez le code postal pour voir des suggestions."
+
+msgid "Pick the city before selecting the street."
+msgstr "Choisissez la ville avant de sélectionner la rue."
+
+msgid "Street suggestions are narrowed by postal code and city; once either is filled, suggestions start from the first letter."
+msgstr "Les suggestions de rues sont limitées par le code postal et la ville ; dès que l'un des deux est renseigné, les suggestions apparaissent dès la première lettre."
+
+#, python-format
+msgid "Address not found as entered. Did you mean %(proposal)s?"
+msgstr "Adresse introuvable telle que saisie. Vouliez-vous dire %(proposal)s ?"
+
+msgid "Address not found, please check street, postal code and city."
+msgstr "Adresse introuvable, veuillez vérifier la rue, le code postal et la ville."
+
+#, python-format
+msgid "Address corrected and saved as: %(address)s"
+msgstr "Adresse corrigée et enregistrée sous : %(address)s"
+
+#, python-format
+msgid "Address saved as: %(address)s"
+msgstr "Adresse enregistrée sous : %(address)s"
+
+msgid "Registration (Swiss address)"
+msgstr "Inscription (adresse suisse)"
+
+msgid "Register"
+msgstr "S'inscrire"
+
+msgid "Registration successful."
+msgstr "Inscription réussie."
+
+msgid "Registration complete"
+msgstr "Inscription terminée"
+
+msgid "Register another user"
+msgstr "Inscrire un autre utilisateur"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Change"
+msgstr "Changer"
+
+msgid "No suggestions found."
+msgstr "Aucune suggestion trouvée."
+
+msgid "Suggestions are currently unavailable."
+msgstr "Les suggestions sont momentanément indisponibles."

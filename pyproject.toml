@@ -74,6 +74,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]  # test files don't require docstrings
 "**/tests.py" = ["D"]
+"**/test_*.py" = ["D"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -95,5 +96,6 @@ disable = [
 ]
 
 [tool.codespell]
-skip = "uv.lock,*.egg-info"
+# translated strings are not English: skip message catalogs and localization tests
+skip = "uv.lock,*.egg-info,*.po,*.mo,./examples/*/i18n.py,./examples/*/messages.py,./examples/*/test_localization.py,./examples/*/registration_app/tests.py"
 ignore-words-list = "hnr"

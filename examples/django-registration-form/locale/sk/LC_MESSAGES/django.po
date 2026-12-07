@@ -1,0 +1,87 @@
+# Django registration example: sk translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: django-registration-form\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Email address"
+msgstr "E-mailová adresa"
+
+msgid "First name"
+msgstr "Meno"
+
+msgid "Last name"
+msgstr "Priezvisko"
+
+msgid "Street"
+msgstr "Ulica"
+
+msgid "House number"
+msgstr "Súpisné číslo"
+
+msgid "Postal code"
+msgstr "PSČ"
+
+msgid "City"
+msgstr "Obec"
+
+msgid "Start typing street (e.g. Bahnhofstrasse)"
+msgstr "Začnite písať ulicu (napr. Bahnhofstrasse)"
+
+msgid "Start typing the postal code to see suggestions."
+msgstr "Začnite písať PSČ a zobrazia sa návrhy."
+
+msgid "Pick the city before selecting the street."
+msgstr "Vyberte obec skôr, než zvolíte ulicu."
+
+msgid "Street suggestions are narrowed by postal code and city; once either is filled, suggestions start from the first letter."
+msgstr "Návrhy ulíc sa zužujú podľa PSČ a obce; ak je vyplnené jedno z nich, návrhy sa zobrazujú už od prvého písmena."
+
+#, python-format
+msgid "Address not found as entered. Did you mean %(proposal)s?"
+msgstr "Adresa sa v zadanom tvare nenašla. Mali ste na mysli %(proposal)s?"
+
+msgid "Address not found, please check street, postal code and city."
+msgstr "Adresa sa nenašla, skontrolujte ulicu, PSČ a obec."
+
+#, python-format
+msgid "Address corrected and saved as: %(address)s"
+msgstr "Adresa bola opravená a uložená ako: %(address)s"
+
+#, python-format
+msgid "Address saved as: %(address)s"
+msgstr "Adresa bola uložená ako: %(address)s"
+
+msgid "Registration (Swiss address)"
+msgstr "Registrácia (švajčiarska adresa)"
+
+msgid "Register"
+msgstr "Registrovať"
+
+msgid "Registration successful."
+msgstr "Registrácia prebehla úspešne."
+
+msgid "Registration complete"
+msgstr "Registrácia dokončená"
+
+msgid "Register another user"
+msgstr "Registrovať ďalšieho používateľa"
+
+msgid "Language"
+msgstr "Jazyk"
+
+msgid "Change"
+msgstr "Zmeniť"
+
+msgid "No suggestions found."
+msgstr "Nenašli sa žiadne návrhy."
+
+msgid "Suggestions are currently unavailable."
+msgstr "Návrhy sú momentálne nedostupné."

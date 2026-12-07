@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.urls import reverse_lazy
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 from django.views.generic import CreateView, TemplateView
 
@@ -43,9 +44,9 @@ class UserRegistrationView(CreateView):
             }
         )
         if form.address_corrected:
-            messages.info(self.request, f"Address corrected and saved as: {stored}")
+            messages.info(self.request, _("Address corrected and saved as: %(address)s") % {"address": stored})
         else:
-            messages.success(self.request, f"Address saved as: {stored}")
+            messages.success(self.request, _("Address saved as: %(address)s") % {"address": stored})
         return HttpResponseRedirect(self.get_success_url())
 
 

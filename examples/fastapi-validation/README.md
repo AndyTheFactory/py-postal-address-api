@@ -106,3 +106,16 @@ curl "http://localhost:8000/autocomplete?q=Bahnhof"
 - Error handling with descriptive messages
 - Request/response logging
 - Interactive API documentation (Swagger)
+
+## Languages
+
+User-facing message texts (`address_validation.message`, error `detail` values) are returned in English (default and
+fallback), German (`de`), French (`fr`), Italian (`it`), Dutch (`nl`), Czech (`cs`) or Slovak (`sk`). Response keys
+and status values (`valid`, `invalid`, `error`) never change.
+
+- **How the language is chosen:** the optional `lang` query parameter wins (`/register?lang=de`); otherwise the
+  `Accept-Language` header is parsed with q-values (`de-CH,de;q=0.9,en;q=0.5` gives `de`); otherwise English. The
+  response carries a `Content-Language` header. Error texts from the address API itself are passed through as is.
+- **Adding a language:** add its code to `SUPPORTED_LANGUAGES` and a translation per key in `MESSAGES` in `messages.py`
+  (missing translations fall back to English).
+- Test: `pip install pytest httpx && pytest` in this folder.

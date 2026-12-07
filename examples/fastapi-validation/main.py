@@ -2,9 +2,10 @@
 
 import os
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from messages import negotiate_language, translate
 from pydantic import BaseModel, EmailStr
 
 from postal_address import Flag, PostalAddressClient, PostalAddressError
@@ -81,27 +82,43 @@ class AutocompleteResponse(BaseModel):
     suggestions: list[AutocompleteResult]
 
 
-def get_api_client() -> PostalAddressClient:
+def get_language(
+    request: Request,
+    response: Response,
+    lang: Annotated[
+        str | None, Query(description="Response language (en, de, fr, it, nl, cs, sk); overrides Accept-Language")
+    ] = None,
+) -> str:
+    """Resolve the response language from ``?lang=`` or the Accept-Language header (default: en)."""
+    language = negotiate_language(request.headers.get("accept-language"), lang)
+    response.headers["Content-Language"] = language
+    return language
+
+
+Lang = Annotated[str, Depends(get_language)]
+
+
+def get_api_client(lang: str = "en") -> PostalAddressClient:
     """Get configured Swiss address client."""
     api_key = os.getenv("RAPIDAPI_KEY")
     if not api_key:
         raise HTTPException(
             status_code=500,
-            detail="API key not configured",
+            detail=translate("api_key_missing", lang),
         )
     try:
         return PostalAddressClient(country=COUNTRY, api_key=api_key)
     except PostalAddressError as exc:
         raise HTTPException(
             status_code=500,
-            detail=f"Failed to initialize API client: {exc}",
+            detail=translate("client_init_failed", lang, error=exc),
         ) from exc
 
 
-def validate_swiss_address(address: AddressData) -> AddressValidationResult:
+def validate_swiss_address(address: AddressData, lang: str = "en") -> AddressValidationResult:
     """Validate a Swiss address using the API."""
     try:
-        client = get_api_client()
+        client = get_api_client(lang)
         result = client.validate_address(
             street=address.street,
             house_number=address.house_number,
@@ -115,7 +132,7 @@ def validate_swiss_address(address: AddressData) -> AddressValidationResult:
                 normalized_street=result.Street or address.street,
                 normalized_postal_code=result.Zipcode or address.postal_code,
                 normalized_city=result.City or address.city,
-                message="Address validated successfully",
+                message=translate("address_valid", lang),
             )
         else:
             return AddressValidationResult(
@@ -123,7 +140,11 @@ def validate_swiss_address(address: AddressData) -> AddressValidationResult:
                 normalized_street=address.street,
                 normalized_postal_code=address.postal_code,
                 normalized_city=address.city,
-                message=f"Address could not be validated: {result.FlagText}",
+                message=(
+                    translate("address_invalid_reason", lang, reason=result.FlagText)
+                    if result.FlagText
+                    else translate("address_invalid", lang)
+                ),
             )
     except PostalAddressError as exc:
         return AddressValidationResult(
@@ -131,12 +152,12 @@ def validate_swiss_address(address: AddressData) -> AddressValidationResult:
             normalized_street=address.street,
             normalized_postal_code=address.postal_code,
             normalized_city=address.city,
-            message=str(exc),
+            message=translate("validation_failed", lang, error=exc),
         )
 
 
 @app.post("/register", response_model=UserResponse)
-async def register_user(req: UserRegistrationRequest) -> UserResponse:
+async def register_user(req: UserRegistrationRequest, lang: Lang) -> UserResponse:
     """Register a new user with Swiss address validation."""
     # Validate address
     address = AddressData(
@@ -145,7 +166,7 @@ async def register_user(req: UserRegistrationRequest) -> UserResponse:
         postal_code=req.postal_code,
         city=req.city,
     )
-    validation = validate_swiss_address(address)
+    validation = validate_swiss_address(address, lang)
 
     # Create user
     user_id = str(uuid.uuid4())
@@ -176,13 +197,13 @@ async def register_user(req: UserRegistrationRequest) -> UserResponse:
 
 
 @app.get("/autocomplete", response_model=AutocompleteResponse)
-async def autocomplete_swiss_address(q: str) -> AutocompleteResponse:
+async def autocomplete_swiss_address(q: str, lang: Lang) -> AutocompleteResponse:
     """Get Swiss address suggestions for autocomplete."""
     if not q or len(q) < 2:
         return AutocompleteResponse(suggestions=[])
 
     try:
-        client = get_api_client()
+        client = get_api_client(lang)
         results = client.autocomplete(q)
 
         suggestions = []
@@ -202,17 +223,17 @@ async def autocomplete_swiss_address(q: str) -> AutocompleteResponse:
     except PostalAddressError as exc:
         raise HTTPException(
             status_code=400,
-            detail=f"Autocomplete failed: {exc}",
+            detail=translate("autocomplete_failed", lang, error=exc),
         ) from exc
 
 
 @app.get("/users/{user_id}", response_model=UserResponse)
-async def get_user(user_id: str) -> UserResponse:
+async def get_user(user_id: str, lang: Lang) -> UserResponse:
     """Get user registration details."""
     if user_id not in users_db:
         raise HTTPException(
             status_code=404,
-            detail=f"User {user_id} not found",
+            detail=translate("user_not_found", lang, user_id=user_id),
         )
 
     user = users_db[user_id]

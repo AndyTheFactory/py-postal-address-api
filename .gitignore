@@ -53,6 +53,8 @@ cover/
 
 # Translations
 *.mo
+# ...except the compiled Django catalogs, which the Docker image needs (it has no gettext)
+!examples/django-registration-form/locale/**/*.mo
 *.pot
 
 # Django stuff:

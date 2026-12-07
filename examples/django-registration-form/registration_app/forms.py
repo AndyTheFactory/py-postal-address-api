@@ -4,6 +4,7 @@ import logging
 
 from django import forms
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 
 from postal_address import Flag, PostalAddressClient, PostalAddressError
 
@@ -17,10 +18,15 @@ class UserRegistrationForm(forms.ModelForm):
 
     address = forms.CharField(
         required=True,
+        label=_("Street"),
+        help_text=_(
+            "Street suggestions are narrowed by postal code and city; "
+            "once either is filled, suggestions start from the first letter."
+        ),
         widget=forms.TextInput(
             attrs={
                 "class": "form-control autocomplete-input",
-                "placeholder": "Start typing street (e.g. Bahnhofstrasse)",
+                "placeholder": _("Start typing street (e.g. Bahnhofstrasse)"),
                 "autocomplete": "off",
                 "data-toggle": "street-autocomplete",
             }
@@ -35,35 +41,47 @@ class UserRegistrationForm(forms.ModelForm):
 
         model = User
         fields = ["email", "first_name", "last_name", "house_number", "postal_code", "city"]
+        labels = {
+            "email": _("Email"),
+            "first_name": _("First name"),
+            "last_name": _("Last name"),
+            "house_number": _("House number"),
+            "postal_code": _("Postal code"),
+            "city": _("City"),
+        }
+        help_texts = {
+            "postal_code": _("Start typing the postal code to see suggestions."),
+            "city": _("Pick the city before selecting the street."),
+        }
         widgets = {
             "email": forms.EmailInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "Email address",
+                    "placeholder": _("Email address"),
                 }
             ),
             "first_name": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "First name",
+                    "placeholder": _("First name"),
                 }
             ),
             "last_name": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "Last name",
+                    "placeholder": _("Last name"),
                 }
             ),
             "house_number": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "House number",
+                    "placeholder": _("House number"),
                 }
             ),
             "postal_code": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "Postal code",
+                    "placeholder": _("Postal code"),
                     "autocomplete": "off",
                     "data-toggle": "zip-autocomplete",
                 }
@@ -71,7 +89,7 @@ class UserRegistrationForm(forms.ModelForm):
             "city": forms.TextInput(
                 attrs={
                     "class": "form-control",
-                    "placeholder": "City",
+                    "placeholder": _("City"),
                     "autocomplete": "off",
                     "data-toggle": "city-autocomplete",
                 }
@@ -120,13 +138,13 @@ class UserRegistrationForm(forms.ModelForm):
 
         if result.Flag == Flag.CORRECTED and rating < settings.ADDRESS_MIN_RATING:
             raise forms.ValidationError(
-                "Address not found as entered. Did you mean %(proposal)s?",
+                _("Address not found as entered. Did you mean %(proposal)s?"),
                 params={"proposal": format_address(proposal)},
                 code="address_low_confidence",
             )
         if result.Flag not in (Flag.IDENTICAL, Flag.CORRECTED):
             raise forms.ValidationError(
-                "Address not found, please check street, postal code and city.",
+                _("Address not found, please check street, postal code and city."),
                 code="address_not_found",
             )
 

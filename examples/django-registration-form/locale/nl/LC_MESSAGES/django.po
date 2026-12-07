@@ -1,0 +1,87 @@
+# Django registration example: nl translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: django-registration-form\n"
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Email"
+msgstr "E-mailadres"
+
+msgid "Email address"
+msgstr "E-mailadres"
+
+msgid "First name"
+msgstr "Voornaam"
+
+msgid "Last name"
+msgstr "Achternaam"
+
+msgid "Street"
+msgstr "Straat"
+
+msgid "House number"
+msgstr "Huisnummer"
+
+msgid "Postal code"
+msgstr "Postcode"
+
+msgid "City"
+msgstr "Plaats"
+
+msgid "Start typing street (e.g. Bahnhofstrasse)"
+msgstr "Begin met de straat te typen (bijv. Bahnhofstrasse)"
+
+msgid "Start typing the postal code to see suggestions."
+msgstr "Typ de postcode om suggesties te zien."
+
+msgid "Pick the city before selecting the street."
+msgstr "Kies de plaats voordat u de straat selecteert."
+
+msgid "Street suggestions are narrowed by postal code and city; once either is filled, suggestions start from the first letter."
+msgstr "Straatsuggesties worden beperkt door postcode en plaats; zodra een van beide is ingevuld, verschijnen suggesties vanaf de eerste letter."
+
+#, python-format
+msgid "Address not found as entered. Did you mean %(proposal)s?"
+msgstr "Adres niet gevonden zoals ingevoerd. Bedoelde u %(proposal)s?"
+
+msgid "Address not found, please check street, postal code and city."
+msgstr "Adres niet gevonden, controleer straat, postcode en plaats."
+
+#, python-format
+msgid "Address corrected and saved as: %(address)s"
+msgstr "Adres gecorrigeerd en opgeslagen als: %(address)s"
+
+#, python-format
+msgid "Address saved as: %(address)s"
+msgstr "Adres opgeslagen als: %(address)s"
+
+msgid "Registration (Swiss address)"
+msgstr "Registratie (Zwitsers adres)"
+
+msgid "Register"
+msgstr "Registreren"
+
+msgid "Registration successful."
+msgstr "Registratie geslaagd."
+
+msgid "Registration complete"
+msgstr "Registratie voltooid"
+
+msgid "Register another user"
+msgstr "Nog een gebruiker registreren"
+
+msgid "Language"
+msgstr "Taal"
+
+msgid "Change"
+msgstr "Wijzigen"
+
+msgid "No suggestions found."
+msgstr "Geen suggesties gevonden."
+
+msgid "Suggestions are currently unavailable."
+msgstr "Suggesties zijn momenteel niet beschikbaar."

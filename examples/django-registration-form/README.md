@@ -55,3 +55,20 @@ python manage.py runserver
    - **API unreachable**: stored as entered (fail open), with a warning in the log.
 
 Run the form tests (API mocked): `python manage.py test registration_app`.
+
+## Languages
+
+The UI (form labels, help texts, validation and success messages, autocomplete hints) is available in English
+(default and fallback), German (`de`), French (`fr`), Italian (`it`), Dutch (`nl`), Czech (`cs`) and Slovak (`sk`).
+
+- **How the language is chosen:** the user's locale, not the address country. Django's `LocaleMiddleware` uses the
+  language stored by the switcher (session/cookie) and otherwise the browser's `Accept-Language` header; anything
+  unsupported falls back to English. The language selector at the top of each page posts to Django's `set_language`
+  view (`/i18n/setlang/`).
+- **Where the texts live:** `locale/<lang>/LC_MESSAGES/django.po`, compiled to `django.mo`. The compiled `.mo` files
+  are committed on purpose (the Docker image has no gettext).
+- **Adding a language:** add it to `LANGUAGES` in `standalone_project/settings.py`, then (gettext installed)
+  `django-admin makemessages -l <code>`, translate `locale/<code>/LC_MESSAGES/django.po`, run
+  `django-admin compilemessages` and commit the `.mo`. After editing strings in code or templates, re-run
+  `makemessages` for all languages (`-a`).
+- Test: `python manage.py test registration_app` (includes `Accept-Language: de` and language-switch checks).
